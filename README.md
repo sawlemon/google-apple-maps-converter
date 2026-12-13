@@ -4,6 +4,8 @@
 
 **Open any Google Maps link in Apple Maps on iPhone, in one tap from the share sheet.** Places, dropped pins, searches and routes keep their exact location and travel mode, short links included. The shortcut converts on your phone. Works the other way too.
 
+> **In India or anywhere Apple Maps gets addresses wrong?** Use the **[Navigate by GPS](#navigate-by-gps-coordinates-only-for-india-and-similar-regions)** shortcut in this fork. It navigates by exact GPS coordinates, not by name or address.
+
 [![GitHub stars](https://img.shields.io/github/stars/steven-panxd/google-apple-maps-converter?style=social)](https://github.com/steven-panxd/google-apple-maps-converter)
 [![npm](https://img.shields.io/npm/v/google-apple-maps-converter)](https://www.npmjs.com/package/google-apple-maps-converter)
 [![license](https://img.shields.io/github/license/steven-panxd/google-apple-maps-converter)](LICENSE)
@@ -26,9 +28,20 @@ Tested on a real iPhone (iOS 18.3) with links from Messages, the Google Maps app
 
 **Privacy:** the shortcut converts links on your iPhone and opens Apple Maps directly. No account, no tracking, no server of mine. Short links (maps.app.goo.gl) are expanded by asking Google, which made them. Links the shortcut doesn't recognise, such as cycling routes, routes with stops in between or bare coordinates, open [maps.xuedo.ng](https://maps.xuedo.ng/), a static page that converts them in Safari on your phone.
 
-## Navigate by GPS: coordinates only
+## Navigate by GPS: coordinates only (for India and similar regions)
 
-Where Apple Maps puts names and addresses in the wrong place (much of India), use **[Navigate by GPS](site/Navigate%20by%20GPS.shortcut)** instead. It gives Apple Maps only the place's exact GPS coordinates and opens driving directions to them. Share links from the Google Maps app usually carry just a name, address and place id, so the shortcut asks Google for that place's pin. If it can't find exact coordinates, it says so instead of guessing by name. Rules: [`shortcut/gps_rules.json`](shortcut/gps_rules.json); build with `python3 shortcut/build_gps.py`; test with `LIVE=1 node --test test/gps-rules.test.js`.
+In India, and other places where Apple Maps' address data is patchy, searching Apple Maps for a place name or address often lands you in the wrong spot. The original shortcut can do exactly that, because a link shared from the Google Maps app usually carries only the place's name, address and a hidden place id, with no coordinates.
+
+**[Navigate by GPS](site/Navigate%20by%20GPS.shortcut)** works by coordinates instead:
+
+1. If the link already has the place's pin or coordinates, it uses them.
+2. Otherwise it asks Google for that place id's exact pin, the same spot Google Maps shows.
+3. It opens Apple Maps driving directions to those coordinates (`maps://?daddr=lat,lng`), never to a name or address.
+4. If it can't find exact coordinates (for example a vague search like "restaurants in Coimbatore"), it shows a message and opens nothing instead of guessing.
+
+To install, open the `.shortcut` file on your iPhone (AirDrop, iCloud Drive, or from the GitHub page) and tap **Add Shortcut**. Then share any Google Maps place and tap **Navigate by GPS**. Apple Maps shows the destination as coordinates rather than the place name; that's the trade-off for always going to the right spot. The pin lookup uses Google's own web endpoints, which Google could change; if that happens the shortcut stops with the message rather than sending you somewhere wrong.
+
+Rules: [`shortcut/gps_rules.json`](shortcut/gps_rules.json); build with `python3 shortcut/build_gps.py`; test with `LIVE=1 node --test test/gps-rules.test.js`.
 
 ## Why?
 
