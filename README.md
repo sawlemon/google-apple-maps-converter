@@ -26,6 +26,10 @@ Tested on a real iPhone (iOS 18.3) with links from Messages, the Google Maps app
 
 **Privacy:** the shortcut converts links on your iPhone and opens Apple Maps directly. No account, no tracking, no server of mine. Short links (maps.app.goo.gl) are expanded by asking Google, which made them. Links the shortcut doesn't recognise, such as cycling routes, routes with stops in between or bare coordinates, open [maps.xuedo.ng](https://maps.xuedo.ng/), a static page that converts them in Safari on your phone.
 
+## Navigate by GPS: coordinates only
+
+Where Apple Maps puts names and addresses in the wrong place (much of India), use **[Navigate by GPS](site/Navigate%20by%20GPS.shortcut)** instead. It gives Apple Maps only the place's exact GPS coordinates and opens driving directions to them. Share links from the Google Maps app usually carry just a name, address and place id, so the shortcut asks Google for that place's pin. If it can't find exact coordinates, it says so instead of guessing by name. Rules: [`shortcut/gps_rules.json`](shortcut/gps_rules.json); build with `python3 shortcut/build_gps.py`; test with `LIVE=1 node --test test/gps-rules.test.js`.
+
 ## Why?
 
 Google Maps is great for finding places, and it's what friends send. Apple Maps is what's built into iPhone, CarPlay, Siri and Apple Watch. This bridges the two without copying addresses by hand.

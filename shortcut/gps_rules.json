@@ -1,0 +1,107 @@
+{
+  "about": [
+    "Regex replacements the \"Navigate by GPS\" shortcut runs, in order, to turn a Google Maps link into the place's exact GPS coordinates (lat,lng).",
+    "Apple Maps is only ever given coordinates, never a name or address, because Apple Maps often resolves names and addresses to the wrong spot (for example across most of India).",
+    "A rule only matches a link (text starting with http), so once one rule has produced coordinates or a lookup URL, the rest leave it alone.",
+    "When the link carries no coordinates, a rule turns it into a Google lookup URL; the shortcut fetches it and reads the coordinates with the response patterns below.",
+    "{name} in a pattern stands for parts[name]. Matching is case-insensitive.",
+    "test/gps-rules.test.js checks each example exactly."
+  ],
+  "parts": {
+    "num": "(-?\\d+(?:\\.\\d+)?)",
+    "lat": "(-?\\d{1,2}(?:\\.\\d+)?)",
+    "lng": "(-?\\d{1,3}(?:\\.\\d+)?)",
+    "sep": "(?:,|%2C)(?:\\+|%20| )*",
+    "not_route": "(?![^?#]*/maps/dir/)(?![^#]*[?&][sd]addr=)",
+    "lookup_place": "https://www.google.com/maps/preview/place?hl=en&pb=!1m1!1s0x0:",
+    "lookup_search": "https://www.google.com/search?tbm=map&hl=en&q="
+  },
+  "rules": [
+    {
+      "name": "exact pin",
+      "find": "^https?://.*?!3d{num}!4d{num}.*$",
+      "replace": "$1,$2",
+      "example": [
+        "https://www.google.com/maps/place/Marina+Beach/@13.05,80.28,15z/data=!3m1!4b1!4m6!3m5!1s0x3a52689bb60132bb:0x549cf8edf62b60a!8m2!3d13.0499526!4d80.2824026!16zL20vMDJ2d3Bf?entry=ttu",
+        "13.0499526,80.2824026"
+      ]
+    },
+    {
+      "name": "route destination",
+      "find": "^https?://[^?#]*/maps/dir/.*!1d{num}!2d{num}.*$",
+      "replace": "$2,$1",
+      "example": [
+        "https://www.google.com/maps/dir/Gandhipuram/Brookefields+Mall/@11.01,76.96,14z/data=!3m1!4b1!4m13!4m12!1m5!1m1!1s0x3ba8:0x1!2m2!1d76.9667!2d11.0168!1m5!1m1!1s0x3ba859015dcbbe93:0x48ced40a587ca58e!2m2!1d76.9590555!2d11.0092555",
+        "11.0092555,76.9590555"
+      ]
+    },
+    {
+      "name": "coordinates in the link",
+      "find": "^https?://.*?(?:[?&](?:q|query|ll|daddr|destination|center)=(?:loc:)?|/maps/(?:place|search)/){lat}{sep}{lng}(?![\\d.]).*$",
+      "replace": "$1,$2",
+      "example": [
+        "https://maps.google.com/?q=11.039038,76.973738&entry=gps",
+        "11.039038,76.973738"
+      ]
+    },
+    {
+      "name": "place id",
+      "find": "^https?://{not_route}.*?(?:[?&]ftid=|!1s)0x[0-9a-f]+:(0x[0-9a-f]+).*$",
+      "replace": "{lookup_place}$1",
+      "example": [
+        "https://maps.google.com/?q=Marina+Beach,+Chennai,+Tamil+Nadu&ftid=0x3a52689bb60132bb:0x549cf8edf62b60a&entry=gps&g_ep=CAE",
+        "https://www.google.com/maps/preview/place?hl=en&pb=!1m1!1s0x0:0x549cf8edf62b60a"
+      ]
+    },
+    {
+      "name": "numeric place id",
+      "find": "^https?://{not_route}.*?[?&]cid=(\\d+).*$",
+      "replace": "{lookup_place}$1",
+      "example": [
+        "https://maps.google.com/?cid=381063856029611530",
+        "https://www.google.com/maps/preview/place?hl=en&pb=!1m1!1s0x0:381063856029611530"
+      ]
+    },
+    {
+      "name": "map view",
+      "find": "^https?://[^?#]*/maps/(?:place/[^/?#]+/)?@{lat},{lng}(?![\\d.]).*$",
+      "replace": "$1,$2",
+      "example": [
+        "https://www.google.com/maps/place/Brookefields+Mall/@11.0092555,76.9590555,17z",
+        "11.0092555,76.9590555"
+      ]
+    },
+    {
+      "name": "look up the query",
+      "find": "^https?://.*?[?&](?:q|query|daddr|destination)=([^&#]+).*$",
+      "replace": "{lookup_search}$1",
+      "example": [
+        "https://maps.google.com/?q=Brookefields+Mall,+Coimbatore&entry=gps",
+        "https://www.google.com/search?tbm=map&hl=en&q=Brookefields+Mall,+Coimbatore"
+      ]
+    },
+    {
+      "name": "look up the name",
+      "find": "^https?://[^?#]*/maps/(?:place|search)/([^/?#@]+).*$",
+      "replace": "{lookup_search}$1",
+      "example": [
+        "https://www.google.com/maps/search/Brookefields+Mall+Coimbatore",
+        "https://www.google.com/search?tbm=map&hl=en&q=Brookefields+Mall+Coimbatore"
+      ]
+    }
+  ],
+  "responses": {
+    "about": "Patterns that read coordinates out of the lookup responses. The search pattern requires a place id right after the coordinates, so a vague search that only returns a city centre is rejected instead of guessed.",
+    "place": {
+      "prefix": "{lookup_place}",
+      "find": "^[\\s\\S]*?\\[null,null,{num},{num}\\][\\s\\S]*$",
+      "replace": "$1,$2"
+    },
+    "search": {
+      "prefix": "{lookup_search}",
+      "find": "^[\\s\\S]*?\\[null,null,{num},{num}\\],\"0x[\\s\\S]*$",
+      "replace": "$1,$2"
+    }
+  },
+  "coordinates": "^-?\\d{1,2}(?:\\.\\d+)?,-?\\d{1,3}(?:\\.\\d+)?$"
+}
